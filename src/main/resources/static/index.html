@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Library Management</title>
+    <style>
+        body {
+            font-family: Arial;
+            margin: 40px;
+            background: #f5f5f5;
+        }
+        input, select, button {
+            margin: 5px;
+            padding: 8px;
+        }
+        .box {
+            background: white;
+            padding: 20px;
+            margin-bottom: 20px;
+            border-radius: 10px;
+        }
+    </style>
+</head>
+
+<body>
+
+<h1>Library Management</h1>
+
+<!-- AUTHOR -->
+<div class="box">
+    <h2>Add Author</h2>
+    <input type="text" id="authorName" placeholder="Name">
+    <input type="email" id="authorEmail" placeholder="Email">
+    <button onclick="addAuthor()">Add Author</button>
+</div>
+
+<!-- BOOK -->
+<div class="box">
+    <h2>Add Book</h2>
+
+    <input type="text" id="title" placeholder="Title">
+    <input type="text" id="genre" placeholder="Genre">
+    <input type="number" id="price" placeholder="Price">
+
+    <input type="date" id="date">
+
+    <!-- Dropdown -->
+    <select id="language">
+        <option>English</option>
+        <option>Hindi</option>
+    </select>
+
+    <!-- Radio -->
+    <label>
+        <input type="radio" name="available" value="true"> Available
+    </label>
+    <label>
+        <input type="radio" name="available" value="false"> Not Available
+    </label>
+
+    <!-- Checkbox -->
+    <label><input type="checkbox" value="PDF"> PDF</label>
+    <label><input type="checkbox" value="EPUB"> EPUB</label>
+
+    <input type="number" id="authorId" placeholder="Author ID">
+
+    <button onclick="addBook()">Add Book</button>
+</div>
+
+<!-- VIEW BOOKS -->
+<div class="box">
+    <h2>All Books</h2>
+    <button onclick="getBooks()">Load Books</button>
+    <ul id="bookList"></ul>
+</div>
+
+<div class="box">
+    <h2>Update Book</h2>
+
+    <input type="hidden" id="updateId">
+
+    <input type="text" id="updateTitle" placeholder="Title">
+    <input type="text" id="updateGenre" placeholder="Genre">
+    <input type="number" id="updatePrice" placeholder="Price">
+
+    <button onclick="updateBook()">Update Book</button>
+</div>
+
+<div class="box">
+    <h2>All Authors</h2>
+    <button onclick="getAuthors()">Show Authors</button>
+    <ul id="authorList"></ul>
+</div>
+
+<script>
+
+function addAuthor() {
+    const data = {
+        name: document.getElementById("authorName").value,
+        email: document.getElementById("authorEmail").value
+    };
+
+    fetch("http://localhost:8085/authors", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify(data)
+    })
+    .then(res => res.json())
+    .then(data => alert("Author Added ID: " + data.id));
+}
+
+function addBook() {
+
+    let formats = [];
+    document.querySelectorAll('input[type=checkbox]:checked').forEach(cb => {
+        formats.push(cb.value);
+    });
+
+    let available = document.querySelector('input[name="available"]:checked')?.value;
+
+    const data = {
+        title: document.getElementById("title").value,
+        genre: document.getElementById("genre").value,
+        price: document.getElementById("price").value,
+        publishedDate: document.getElementById("date").value,
+        language: document.getElementById("language").value,
+        available: available === "true",
+        formats: formats
+    };
+
+    const authorId = document.getElementById("authorId").value;
+
+    fetch(`http://localhost:8085/books/${authorId}`, {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify(data)
+    })
+    .then(res => res.json())
+    .then(data => alert("Book Added ID: " + data.id));
+}
+
+function getBooks() {
+    fetch("http://localhost:8085/books")
+    .then(res => res.json())
+    .then(data => {
+        const list = document.getElementById("bookList");
+        list.innerHTML = "";
+
+        data.forEach(book => {
+            const li = document.createElement("li");
+
+            li.innerHTML = `
+                ${book.title} - ${book.price}
+                <button onclick="deleteBook(${book.id})">Delete</button>
+                <button onclick="fillUpdateForm(${book.id}, '${book.title}', '${book.genre}', ${book.price})">Edit</button>
+            `;
+
+            list.appendChild(li);
+        });
+    });
+}
+
+function getAuthors() {
+    fetch("http://localhost:8085/authors")
+    .then(res => {
+        if (!res.ok) throw new Error("Failed to fetch authors");
+        return res.json();
+    })
+    .then(data => {
+        const list = document.getElementById("authorList");
+        list.innerHTML = "";
+
+        data.forEach(author => {
+            const li = document.createElement("li");
+            li.innerText = "ID: " + author.id + " | " + author.name + " | " + author.email;
+            list.appendChild(li);
+        });
+    })
+    .catch(err => console.error(err));
+}
+
+function deleteBook(id) {
+    fetch(`http://localhost:8085/books/${id}`, {
+        method: "DELETE"
+    })
+    .then(() => {
+        alert("Book deleted");
+        getBooks(); // refresh list
+    });
+}
+
+function fillUpdateForm(id, title, genre, price) {
+    document.getElementById("updateId").value = id;
+    document.getElementById("updateTitle").value = title;
+    document.getElementById("updateGenre").value = genre;
+    document.getElementById("updatePrice").value = price;
+}
+
+function updateBook() {
+
+    const id = document.getElementById("updateId").value;
+
+    const data = {
+        title: document.getElementById("updateTitle").value,
+        genre: document.getElementById("updateGenre").value,
+        price: parseFloat(document.getElementById("updatePrice").value)
+    };
+
+    fetch(`http://localhost:8085/books/${id}`, {
+        method: "PUT",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify(data)
+    })
+    .then(res => res.json())
+    .then(() => {
+        alert("Book updated");
+        getBooks();
+    });
+}
+
+function getAuthors() {
+    fetch("http://localhost:8085/authors")
+    .then(res => res.json())
+    .then(data => {
+        const list = document.getElementById("authorList");
+        list.innerHTML = "";
+
+        data.forEach(author => {
+            const li = document.createElement("li");
+
+            li.innerHTML = `
+                ${author.name} (${author.email})
+                <button onclick="deleteAuthor(${author.id})">Delete</button>
+            `;
+
+            list.appendChild(li);
+        });
+    });
+}
+
+function deleteAuthor(id) {
+    fetch(`http://localhost:8085/authors/${id}`, {
+        method: "DELETE"
+    })
+    .then(() => {
+        alert("Author deleted");
+        getAuthors();
+    });
+}
+
+</script>
+
+</body>
+</html>
